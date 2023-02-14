@@ -65,9 +65,9 @@ Depending on the rate of arrival of data, it is obviously possible that a given 
 
 Setting up a buffer ring can seem a bit daunting. Since the data is mapped by the kernel, we’ll need to ensure that the shared memory is page size aligned. Here’s an example of how to setup a buffer ring and fill it with buffers:
 
-`static int setup_buffer_ring(struct io_uring *ring)`
-`{`
-	`struct io_uring_buf_reg reg = { };`
+`static int setup_buffer_ring(struct io_uring *ring)
+{
+	struct io_uring_buf_reg reg = { };
 	`struct io_uring_buf_ring *br;`
 	`int i;`
 
