@@ -65,36 +65,36 @@ Depending on the rate of arrival of data, it is obviously possible that a given 
 
 Setting up a buffer ring can seem a bit daunting. Since the data is mapped by the kernel, we’ll need to ensure that the shared memory is page size aligned. Here’s an example of how to setup a buffer ring and fill it with buffers:
 
-static int setup_buffer_ring(struct io_uring *ring)
-{
-	struct io_uring_buf_reg reg = { };
-	struct io_uring_buf_ring *br;
-	int i;
+`static int setup_buffer_ring(struct io_uring *ring)`
+`{`
+	`struct io_uring_buf_reg reg = { };`
+	`struct io_uring_buf_ring *br;`
+	`int i;`
 
-	/* allocate mem for sharing buffer ring */
-	if (posix_memalign((void **) &br, 4096,
-			   BUFS_IN_GROUP * sizeof(struct io_uring_buf_ring)))
-		return 1;
+	`/* allocate mem for sharing buffer ring */`
+	`if (posix_memalign((void **) &br, 4096,`
+			   `BUFS_IN_GROUP * sizeof(struct io_uring_buf_ring)))`
+		`return NULL;`
 
-	/* assign and register buffer ring */
-	reg.ring_addr = (unsigned long) br;
-	reg.ring_entries = BUFS_IN_GROUP;
-	reg.bgid = BUF_BGID;
-	if (io_uring_register_buf_ring(ring, &reg, 0))
-		return 1;
+	`/* assign and register buffer ring */`
+	`reg.ring_addr = (unsigned long) br;`
+	`reg.ring_entries = BUFS_IN_GROUP;`
+	`reg.bgid = BUF_BGID;`
+	`if (io_uring_register_buf_ring(ring, &reg, 0))`
+		`return NULL;`
 
-	/* add initial buffers to the ring */
-	io_uring_buf_ring_init(br);
-	for (i = 0; i < BUFS_IN_GROUP; i++) {
-		/* add each buffer, we'll use i buffer ID */
-		io_uring_buf_ring_add(br, bufs[i], BUF_SIZE, i,
-				      io_uring_buf_ring_mask(BUFS_IN_GROUP), i);
-	}
+	`/* add initial buffers to the ring */`
+	`io_uring_buf_ring_init(br);`
+	`for (i = 0; i < BUFS_IN_GROUP; i++) {`
+		`/* add each buffer, we'll use i buffer ID */`
+		`io_uring_buf_ring_add(br, bufs[i], BUF_SIZE, i,`
+				      `io_uring_buf_ring_mask(BUFS_IN_GROUP), i);`
+	`}`
 
-	/* we've supplied buffers, make them visible to the kernel */
-	io_uring_buf_ring_advance(br, BUFS_IN_GROUP);
-	return br;
-}
+	`/* we've supplied buffers, make them visible to the kernel */`
+	`io_uring_buf_ring_advance(br, BUFS_IN_GROUP);`
+	`return br;`
+`}`
 
 This example uses 4096 as the page size, a real application would use sysconf(_SC_PAGESIZE) or similar to retrieve it. When retrieving a CQE, the application would do:
 
