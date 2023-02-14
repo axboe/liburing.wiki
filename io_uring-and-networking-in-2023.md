@@ -65,7 +65,8 @@ Depending on the rate of arrival of data, it is obviously possible that a given 
 
 Setting up a buffer ring can seem a bit daunting. Since the data is mapped by the kernel, we’ll need to ensure that the shared memory is page size aligned. Here’s an example of how to setup a buffer ring and fill it with buffers:
 
-```struct io_uring_buf_ring *setup_buffer_ring(struct io_uring *ring)
+```
+struct io_uring_buf_ring *setup_buffer_ring(struct io_uring *ring)
 {
 	struct io_uring_buf_reg reg = { };
 	struct io_uring_buf_ring *br;
@@ -94,28 +95,33 @@ Setting up a buffer ring can seem a bit daunting. Since the data is mapped by th
 	/* we've supplied buffers, make them visible to the kernel */
 	io_uring_buf_ring_advance(br, BUFS_IN_GROUP);
 	return br;
-}```
+}
+```
 
 This example uses 4096 as the page size, a real application would use sysconf(_SC_PAGESIZE) or similar to retrieve it. When retrieving a CQE, the application would do:
 
-`	io_uring_wait_cqe(ring, &cqe);`
-	`/* IORING_CQE_F_BUFFER is set in cqe->flags, get buffer ID */`
-	`buffer_id = cqe->flags >> IORING_CQE_BUFFER_SHIFT;`
-	`/* find the buffer from our buffer pool */`
-	`buf = bufs[buffer_id];`
-	`[... app work happens here ...]`
-	`/* we’re done with the buffer, add it back */`
-	`io_uring_buf_ring_add(br, bufs[buffer_id], BUF_SIZE, buffer_id,`
-				      `io_uring_buf_ring_mask(BUFS_IN_GROUP), 0);`
-	`/* make it visible */`
-	`io_uring_buf_ring_advance(br, 1);`
-	`/* CQE has been seen */`
-	`io_uring_cqe_seen(ring, cqe);`
+```
+	io_uring_wait_cqe(ring, &cqe);
+	/* IORING_CQE_F_BUFFER is set in cqe->flags, get buffer ID */
+	buffer_id = cqe->flags >> IORING_CQE_BUFFER_SHIFT;
+	/* find the buffer from our buffer pool */
+	buf = bufs[buffer_id];
+	[... app work happens here ...]
+	/* we’re done with the buffer, add it back */
+	io_uring_buf_ring_add(br, bufs[buffer_id], BUF_SIZE, buffer_id,
+				      io_uring_buf_ring_mask(BUFS_IN_GROUP), 0);
+	/* make it visible */
+	io_uring_buf_ring_advance(br, 1);
+	/* CQE has been seen */
+	io_uring_cqe_seen(ring, cqe);
+```
 
 If replenishing a buffer is done in conjunction with incrementing the CQ ring, like in the example above, it’s also possible to combine the buffer ring and CQ ring advance into a single operation:
 
-`	/* mark CQE as seen and update buffer ring index */`
-	`io_uring_buf_ring_cq_advance(ring, br, 1); `
+```
+	/* mark CQE as seen and update buffer ring index */
+	io_uring_buf_ring_cq_advance(ring, br, 1);
+```
 
 Relevant man pages: `io_uring_register_buf_ring(3)`, `io_uring_buf_ring_add(3)`, `io_uring_buf_ring_advance(3)`, `io_uring_buf_ring_cq_advance(3)`, `io_uring_enter(2)`
 
