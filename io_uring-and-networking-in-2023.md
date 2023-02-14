@@ -5,8 +5,8 @@ As an IO model, io_uring is applicable to both storage and networking applicatio
 
 With its completion model based design, converting storage applications to use io_uring is trivial, and can be done in steps:
 
-Initial conversion from eg libaio to io_uring
-Honing the conversion by utilizing applicable advanced features that are exclusive to io_uring.
+1. Initial conversion from eg libaio to io_uring
+2. Honing the conversion by utilizing applicable advanced features that are exclusive to io_uring.
 
 For networking, the path to idiomatic and efficient io_uring is a bit more involved. Network applications have been written with a readiness type of model for decades, most commonly using epoll(2) these days to get notified when a given socket has data available. While these applications can be adapted to io_uring by swapping epoll notifiers with io_uring notifiers, going down that path does not lead to an outcome that fully takes advantage of what io_uring offers. To do that, a change to the IO event loop must be done.
 
