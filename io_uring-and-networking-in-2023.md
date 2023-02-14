@@ -8,7 +8,9 @@ With its completion model based design, converting storage applications to use i
 1. Initial conversion from eg libaio to io_uring
 2. Honing the conversion by utilizing applicable advanced features that are exclusive to io_uring.
 
-For networking, the path to idiomatic and efficient io_uring is a bit more involved. Network applications have been written with a readiness type of model for decades, most commonly using `epoll(2)` these days to get notified when a given socket has data available. While these applications can be adapted to io_uring by swapping epoll notifiers with io_uring notifiers, going down that path does not lead to an outcome that fully takes advantage of what io_uring offers. To do that, a change to the IO event loop must be done.
+For networking, the path to idiomatic and efficient io_uring is a bit more involved. Network applications have been written with a readiness type of model for decades, most commonly using `epoll(2)` these days to get notified when a given socket has data available. While these applications can be adapted to io_uring by swapping epoll notifiers with io_uring notifiers, going down that path does not lead to an outcome that fully takes advantage of what io_uring offers. To do that, a change to the IO event loop must be done. It’ll potentially provide a reduction of system calls compared to epoll, but will not be able to take advantage of some of the other features that io_uring offers. To do that, a change to the IO event loop must be done.
+
+This document aims to highlight some of the features that are available and tailored to networked applications, and assumes that the reader is already familiar with io_uring basics. It does not attempt to be a case study in gains achievable by switching from epoll to io_uring.
 
 ## Batching
 One of the key benefits of io_uring is that multiple actions can be completed in a single system call. This is readily apparent in how retrieving and preparing a new SQE for submission (`io_uring_get_sqe()` + `io_uring_prep_foo(sqe)`) is done separately from informing the kernel (io_uring_submit()) that new requests are available for processing.
@@ -60,6 +62,60 @@ Once the application has processed the buffer, it may hand ownership back over t
 Using provided buffers, an application can submit a receive operation without providing a buffer upfront. Instead, it must set IOSQE_BUFFER_SELECT in the SQE flags member, and the buffer group from which the buffer should be picked in the buf_group member. No address should be given for these request, instead `NULL` should be used. Once the receive operation is ready to receive data, a buffer is picked automatically and the resulting CQE will contain the buffer ID in its output `flags` member. The CQE will have `IORING_CQE_F_BUFFER` set in its `flags` as well, telling the application that a buffer was automatically picked for this operation.
 
 Depending on the rate of arrival of data, it is obviously possible that a given buffer group will run out of buffers before new ones can be supplied. If this happens, a request will fail with `-ENOBUFS` as the error value. One way to deal with that is to have multiple buffer groups for the same type of buffer and round-robin between them. Once an out-of-buffers error is received,the application can replenish that buffer group and swap to using the next one, while rearming the multi-shot (or normal) receive.
+
+Setting up a buffer ring can seem a bit daunting. Since the data is mapped by the kernel, we’ll need to ensure that the shared memory is page size aligned. Here’s an example of how to setup a buffer ring and fill it with buffers:
+
+static int setup_buffer_ring(struct io_uring *ring)
+{
+	struct io_uring_buf_reg reg = { };
+	struct io_uring_buf_ring *br;
+	int i;
+
+	/* allocate mem for sharing buffer ring */
+	if (posix_memalign((void **) &br, 4096,
+			   BUFS_IN_GROUP * sizeof(struct io_uring_buf_ring)))
+		return 1;
+
+	/* assign and register buffer ring */
+	reg.ring_addr = (unsigned long) br;
+	reg.ring_entries = BUFS_IN_GROUP;
+	reg.bgid = BUF_BGID;
+	if (io_uring_register_buf_ring(ring, &reg, 0))
+		return 1;
+
+	/* add initial buffers to the ring */
+	io_uring_buf_ring_init(br);
+	for (i = 0; i < BUFS_IN_GROUP; i++) {
+		/* add each buffer, we'll use i buffer ID */
+		io_uring_buf_ring_add(br, bufs[i], BUF_SIZE, i,
+				      io_uring_buf_ring_mask(BUFS_IN_GROUP), i);
+	}
+
+	/* we've supplied buffers, make them visible to the kernel */
+	io_uring_buf_ring_advance(br, BUFS_IN_GROUP);
+	return br;
+}
+
+This example uses 4096 as the page size, a real application would use sysconf(_SC_PAGESIZE) or similar to retrieve it. When retrieving a CQE, the application would do:
+
+`	io_uring_wait_cqe(ring, &cqe);`
+	`/* IORING_CQE_F_BUFFER is set in cqe->flags, get buffer ID */`
+	`buffer_id = cqe->flags >> IORING_CQE_BUFFER_SHIFT;`
+	`/* find the buffer from our buffer pool */`
+	`buf = bufs[buffer_id];`
+	`[... app work happens here ...]`
+	`/* we’re done with the buffer, add it back */`
+	`io_uring_buf_ring_add(br, bufs[buffer_id], BUF_SIZE, buffer_id,`
+				      `io_uring_buf_ring_mask(BUFS_IN_GROUP), 0);`
+	`/* make it visible */`
+	`io_uring_buf_ring_advance(br, 1);`
+	`/* CQE has been seen */`
+	`io_uring_cqe_seen(ring, cqe);`
+
+If replenishing a buffer is done in conjunction with incrementing the CQ ring, like in the example above, it’s also possible to combine the buffer ring and CQ ring advance into a single operation:
+
+`	/* mark CQE as seen and update buffer ring index */`
+	`io_uring_buf_ring_cq_advance(ring, br, 1); `
 
 Relevant man pages: `io_uring_register_buf_ring(3)`, `io_uring_buf_ring_add(3)`, `io_uring_buf_ring_advance(3)`, `io_uring_buf_ring_cq_advance(3)`, `io_uring_enter(2)`
 
