@@ -13,7 +13,7 @@ For networking, the path to idiomatic and efficient io_uring is a bit more invol
 This document aims to highlight some of the features that are available and tailored to networked applications, and assumes that the reader is already familiar with io_uring basics. It does not attempt to be a case study in gains achievable by switching from epoll to io_uring.
 
 ## Batching
-One of the key benefits of io_uring is that multiple actions can be completed in a single system call. This is readily apparent in how retrieving and preparing a new SQE for submission (`io_uring_get_sqe()` + `io_uring_prep_foo(sqe)`) is done separately from informing the kernel (io_uring_submit()) that new requests are available for processing.
+One of the key benefits of io_uring is that multiple actions can be completed in a single system call. This is readily apparent in how retrieving and preparing a new SQE (submission queue entry) for submission (`io_uring_get_sqe()` + `io_uring_prep_foo(sqe)`) is done separately from informing the kernel (io_uring_submit()) that new requests are available for processing.
 
 The io_uring system call for submitting new IO, io_uring_enter(2), also supports waiting for completions at the same time. This was an important design decision, as it allows IO that completes synchronously to be done efficiently, compared to async APIs that separate submission and wait-for-completion into two different operations. liburing has support for this through the `io_uring_submit_and_wait()` helper, allowing an application to not only batch submissions, but also combine submissions and completions into a single system call.
 
@@ -33,7 +33,7 @@ By default, multi-shot requests will remain active until:
 1. They get canceled explicitly by the application (eg using `io_uring_prep_cancel()` and friends), or
 2. The request itself experiences an error.
 
-If further notifications are expected from a multi-shot request, the CQE completion will have `IORING_CQE_F_MORE` set in the `flags` member of the `io_uring_cqe` structure. If this flag isn’t set, the application must re-arm this request by submitting a new one. As long as that flag is set on received CQEs for a request, the application can expect more completions from the original SQE submission.
+If further notifications are expected from a multi-shot request, the CQE completion will have `IORING_CQE_F_MORE` set in the `flags` member of the `io_uring_cqe` structure. If this flag isn’t set, the application must re-arm this request by submitting a new one. As long as that flag is set on received CQEs for a request, the application can expect more completions from the original SQE submission. In general, multi-shot requests will persist until they experience an error.
 
 Accept is not the only request type that supports multi-shot. Outside of accepting connections, it’s not unreasonable to expect that networked applications will be receiving data from a socket. If multiple requests are expected, then a multi-shot variant of the receive operation is also applicable. Rather than use `io_uring_prep_recv()` to receive data, `io_uring_prep_recv_multishot()` prepares an SQE for multi-shot receive. Just like with accept, a multi-shot receive is submitted once, and completions are posted whenever data arrives on this socket. The astute reader may now be wondering “but where is the received data placed?”. For that, io_uring supports a concept called “provided buffers” which is detailed in the next section. Receive multi-shot is available since 6.0.
 
