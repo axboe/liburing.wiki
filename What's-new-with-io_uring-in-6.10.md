@@ -1,4 +1,4 @@
-## Greatly improve zerocopy send performance, by enabling coalescing of buffers.
+### Greatly improve zerocopy send performance, by enabling coalescing of buffers.
 
 MSG_ZEROCOPY already does this with send(2) and sendmsg(2), but the io_uring
 side did not. In local testing, the crossover point for send zerocopy being
@@ -6,7 +6,7 @@ faster is now around 3000 byte packets, and it performs better than the sync
 syscall variants as well. This improvement is transparent to the application,
 no changes needed in how zerocopy sends are used.
 
-## Add support for send/recv bundles.
+### Add support for send/recv bundles.
 
 Bundles are multiple buffers used in a single operation. On the receive
 side, this means a single receive may utilize multiple buffers, reducing
@@ -19,7 +19,7 @@ operations.
 
 See the liburing io_uring_prep_send_bundle(3) man page for more details.
 
-## Improvements for accept
+### Improvements for accept
 
 Accept now supports IORING_ACCEPT_DONT_WAIT, allowing applications to issue
 a non-retryable accept attempt. IORING_ACCEPT_POLL_FIRST was also added,
@@ -29,12 +29,12 @@ to gauge when it is a good idea to retry the operation. Again like on the
 receive side, this can be used with the added support for signaling
 IORING_CQE_F_SOCK_NONEMPTY to eliminate unnecessary accept attempts.
 
-## Unification of how async preparation is done across opcodes.
+### Unification of how async preparation is done across opcodes.
 
 This is more of an internal cleanup with no user visible changes, but it does
 reduce the complexity of how retries are done.
 
-## Move away from remap_pfn_range() for mapping rings and provided buffers.
+### Move away from remap_pfn_range() for mapping rings and provided buffers.
 
 Rather than use remap_pfn_range(), vm_insert_page(s)() is used. This applies
 to both the rings and SQ/CQ arrays, as well as the ring provided buffers.
