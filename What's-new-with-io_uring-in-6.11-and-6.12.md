@@ -184,6 +184,6 @@ destination). For the above 900GB case, rather than spend around 1 second to per
 now be done in 17 microseconds on the same system. This puts it into the realm of something that can be done
 dynamically rather than only a startup operation.
 
-See `io_uring_clone_buffers(3) for more details. Available in 6.12.
+See `io_uring_clone_buffers(3)` for more details. Available in 6.12.
 
 [Main commit](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7cc2a6eadcd7a5aa36ac63e6659f5c6138c7f4d2)
