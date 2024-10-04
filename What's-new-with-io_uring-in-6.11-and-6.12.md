@@ -99,33 +99,43 @@ receives, each at an offset into that buffer from where the previous receive lef
 Application registers a provided buffer ring, and adds two 32K buffers
 to the ring.
 
+```
 Buffer1 address: 0x1000000 (buffer ID 0)
 Buffer2 address: 0x2000000 (buffer ID 1)
+```
 
 A recv completion is received with the following values:
 
+```
 cqe->res        0x1000  (4k bytes received)
-cqe->flags      0x11    (**`CQE_F_BUFFER|CQE_F_BUF_MORE`** set, buffer ID 0)
+cqe->flags      0x11    (CQE_F_BUFFER|CQE_F_BUF_MORE set, buffer ID 0)
+```
 
 and the application now knows that 4096b of data is available at
 **0x1000000**, the start of that buffer, and that more data from this buffer
 will be coming. Now the next receive comes in:
 
+```
 cqe->res        0x2010  (8k bytes received)
-cqe->flags      0x11    (**`CQE_F_BUFFER|CQE_F_BUF_MORE`** set, buffer ID 0)
+cqe->flags      0x11    (CQE_F_BUFFER|CQE_F_BUF_MORE set, buffer ID 0)
+```
 
 which tells the application that 8k is available where the last
 completion left off, at **0x1001000**. Next completion is:
 
+```
 cqe->res        0x5000  (20k bytes received)
-cqe->flags      0x1     (**`CQE_F_BUFFER1** set, buffer ID 0)
+cqe->flags      0x1     (CQE_F_BUFFER set, buffer ID 0)
+```
 
 and the application now knows that 20k of data is available at **0x1003000**, which is where the
 previous receive ended. **`CQE_F_BUF_MORE`** isn't set, as no more data is available in this buffer
 ID. The nextcompletion is then:
 
+```
 cqe->res        0x1000  (4k bytes received)
-cqe->flags      0x10001 (**`CQE_F_BUFFER|CQE_F_BUF_MORE`** set, buffer ID 1)
+cqe->flags      0x10001 (CQE_F_BUFFER|CQE_F_BUF_MORE set, buffer ID 1)
+```
 
 which tells the application that buffer ID 1 is now the current one, hence there's 4k of valid data
 at **0x2000000**. **0x2001000** will be the next receive point for this buffer ID.
