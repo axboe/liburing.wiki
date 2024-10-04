@@ -22,7 +22,7 @@ liburing `io_uring_prep_bind(3)` and `io_uring_prep_listen(3)` man pages for det
 [listen](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=ff140cc8628abfb1755691d16cfa8788d8820ef7)
 
 
-### Support for coalescing huge page segments
+### Improved support for coalescing huge page segments
 
 When registering huge pages as IO buffers, rather than break it up into hardware sized smaller
 pages, bigger segments can be used directly. This enables faster iteration of buffers, and
