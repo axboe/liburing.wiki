@@ -70,7 +70,7 @@ as the overall timeout.
 5. If **`T`** time has expired and no events are available, **`-ETIME`** is returned
 
 This allows applications to set a short timeout, **`t`** to define the latency accepted for a request,
-while still allowing a much longer **`T`** to expire if not events are available. This helps avoid
+while still allowing a much longer **`T`** to expire if no events are available. This helps avoid
 excessive context switches during periods of less activity. It's worth mentioning that transitioning
 between the minimum and overall timeout does not entail any context switches of the application. Added
 in 6.12.
