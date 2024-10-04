@@ -27,8 +27,12 @@ liburing `io_uring_prep_bind(3)` and `io_uring_prep_listen(3)` man pages for det
 When registering huge pages as IO buffers, rather than break it up into hardware sized smaller
 pages, bigger segments can be used directly. This enables faster iteration of buffers, and
 also a smaller memory footprint as a single huge page would previously have used many indexes
-to get stored by io_uring. Added in 6.12. This feature is transparent to applications, it'll
-just make registered huge page buffers more efficient.
+to get stored by io_uring. While huge pages have been supported for a long time for registered
+buffers, with these additions it can be dealt with more efficiently for regions spanning multiple
+huge pages. This results in the lower layers (like the block/storage layer and DMA mapping) to deal
+with these IOs in a more efficient manner, improving performance and reducing the overhead. Added in
+6.12. This feature is transparent to applications, it'll just make registered huge page buffers more
+efficient.
 
 [Main commit](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=a8edbb424b1391b077407c75d8f5d2ede77aa70d)
 
