@@ -33,6 +33,19 @@ just make registered huge page buffers more efficient.
 [Main commit](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=a8edbb424b1391b077407c75d8f5d2ede77aa70d)
 
 
+### Support for async discard requests
+
+Linux has a block ioctl to issue discard requests to a device, but like other ioctls, it is fully synchronous.
+This means that it'll block the calling thread, and to achieve any kind of parallelism for discard operations,
+many threads must be used. Needless to say, this is inefficient. 6.12 adds support for discard operations
+through io_uring, in a fully async manner. Performance details on a basic NVMe device provided in the below linked
+merge commit. Since then I did some testing on another device, and not only does async discards use a fraction of
+the CPU compared to an equivalent number of threads to retain the same number of inflight IOs, it was also 5-6x
+faster at the same work.
+
+[Merge](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=adfc3ded5c33d67e822525f95404ef0becb099b8)
+
+
 ### Support for minimum timeout waits
 
 Normally when waiting on events with io_uring, a certain number of events to wait for is specified
