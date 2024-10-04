@@ -30,7 +30,7 @@ also a smaller memory footprint as a single huge page would previously have used
 to get stored by io_uring. Added in 6.12. This feature is transparent to applications, it'll
 just make registered huge page buffers more efficient.
 
-[Main commit](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=0617bb500bfabf8447062f1e1edde92ed2b638f1)
+[Main commit](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=a8edbb424b1391b077407c75d8f5d2ede77aa70d)
 
 
 ### Support for minimum timeout waits
