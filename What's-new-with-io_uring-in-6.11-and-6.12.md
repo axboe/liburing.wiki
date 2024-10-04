@@ -62,11 +62,11 @@ where min timeout comes in - if set, an application may wait based on the follow
 where **`n`** are the number of events being waited for, **`t`** is the minimum timeout, and **`T`**
 as the overall timeout.
 
-1. Wait for **`t`** for **`n`** events to become available.
+1. Wait for **`n`** events to become available in **`t`** time.
 2. If **`n`** events are available, waiting is done and success is returned.
-3. If **`t`** time has elapsed and 1 or more events are available, waiting is done and success is returned
-4. If **`t`** time has elapsed and 0 events are available, continue waiting until **`T`** time has passed
-5. If any event becomes available after **`t`** time has elapsed, waiting is done and success is returned
+3. If **`t`** time has elapsed and 1 or more events are available, waiting is done and success is returned.
+4. If **`t`** time has elapsed and 0 events are available, continue waiting until **`T`** time has passed.
+5. If any event becomes available after **`t`** time has elapsed, but before **`T`**, waiting is done and success is returned.
 5. If **`T`** time has expired and no events are available, **`-ETIME`** is returned
 
 This allows applications to set a short timeout, **`t`** to define the latency accepted for a request,
